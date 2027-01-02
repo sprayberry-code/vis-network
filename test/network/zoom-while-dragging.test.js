@@ -46,6 +46,34 @@ describe("Zooming during a drag", function () {
     expect(position.y).toBeCloseTo(y, 9);
   }
 
+  it("zooms when a second finger joins a drag", function ({ expect }) {
+    const touch = (type, pointerId, clientX) => {
+      network.canvas.frame.canvas.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerType: "touch",
+          pointerId,
+          clientX,
+          clientY: 100,
+        }),
+      );
+    };
+    const events = [];
+    network.on("dragEnd", () => events.push("dragEnd"));
+    network.on("zoom", () => events.push("zoom"));
+    touch("pointerdown", 1, 100);
+    touch("pointermove", 1, 90);
+    touch("pointerdown", 2, 190);
+    touch("pointermove", 2, 240);
+    expect(network.getScale()).toBeCloseTo(1.5);
+    expect(events).toEqual(["dragEnd", "zoom"]);
+
+    touch("pointerup", 2, 240);
+    touch("pointermove", 1, 80);
+    touch("pointerup", 1, 80);
+    expect(events.filter((event) => event === "dragEnd")).toHaveLength(1);
+  });
+
   it.for([
     ["in", -1],
     ["out", 1],
